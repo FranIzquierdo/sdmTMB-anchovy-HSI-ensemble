@@ -1,6 +1,6 @@
 # sdmTMB anchovy HSI ensemble
 
-Spatiotemporal Habitat Suitability Index (HSI) model for anchovy (*Engraulis encrasicolus*) in the western Mediterranean using **sdmTMB**. 
+Spatiotemporal Habitat Suitability Index (HSI) model for anchovy (*Engraulis encrasicolus*) in the western Mediterranean using sdmTMB.
 
 ## Objective
 
@@ -8,18 +8,22 @@ Model the HSI of anchovy from presence-only acoustic survey data (2014–2025) u
 
 The key output is the spatiotemporal random field ε_{s,t}, which captures interannual distributional anomalies and is used as input for a complementary climate velocity analysis.
 
-A systematic sensitivity analysis is run across 2 pseudo-absence (PA) methods (buffer and rwpas), 3 presence:absence ratios (1:1, 1:3, 1:5), 2 spatiotemporal structures (RW and AR1) and 10 random seeds (120 model runs). 
+A systematic sensitivity analysis is run across 2 pseudo-absence (PA) methods (buffer and rwpas), 3 presence:absence ratios (1:1, 1:3, 1:5), 2 spatiotemporal structures (RW and AR1) and 10 random seeds (120 model runs).
 
 Finally, the best PA configuration, ratio and spatiotemporal structure for 10 seeds is combined into an ensemble of 7 models (average predictions, not parameters) to reduce sensitivity to pseudo-absence placement/generation and quantify inter-model uncertainty.
 
 ## Dependencies
 
-R packages: `sdmTMB`, `INLA`, `blockCV`, `DHARMa`, `pROC`, `ecospat`, `flexsdm`, `terra`, `sf`, `ggplot2`, `patchwork`, `rnaturalearth`, `openxlsx`
+R packages: `sdmTMB`, `INLA`, `blockCV`, `DHARMa`, `pROC`, `flexsdm`, `terra`, `sf`, `ggplot2`, `patchwork`, `rnaturalearth`, `openxlsx`
+
+## Data availability
+
+The raw survey data (`input/`) are **not included** in this repository (private data). The `output/` folder is created automatically when the script is run.
 
 ## Folder structure
 
 ```
-input/
+input/                (not provided — private data)
   dataset/            raw data (Occ_EE_IAS.xlsx) + df_sub_anchovy.rds
   exploratory/        spatial coverage maps, bathymetry plots
   mesh/               range guess analysis, INLA mesh plots, mesh coverage
@@ -53,7 +57,39 @@ output/
 5. Refits the selected configuration (RWPAS, 1:3, RW) as an ensemble of 7 sub-models with anisotropy
 6. Confirms anisotropy improves fit via AIC comparison across all 7 seeds
 7. Runs DHARMa residual diagnostics on each sub-model
-8. Evaluates each sub-model via spatial block CV (k = 5, 200 km): AUC + Boyce 
+8. Evaluates each sub-model via spatial block CV (k = 5, 200 km): AUC + Boyce
 9. Evaluates the ensemble with the same spatial block CV (35 fits): AUC + Boyce
 10. Generates ensemble predictions: mean HSI, inter-model uncertainty, spatial and spatiotemporal random fields
 11. Exports ε_{s,t} raster stacks (UTM and WGS84) for downstream climate velocity analysis
+
+## Reproducibility (macOS & Windows)
+
+The environment is pinned with [`renv`](https://rstudio.github.io/renv/). The committed `renv.lock` records the exact package versions, so anyone can recreate an identical environment on either OS:
+
+```r
+install.packages("renv")   # if not installed
+renv::restore()            # installs every package at the locked version
+```
+
+### System prerequisites
+
+**Windows:** install the matching [Rtools](https://cran.r-project.org/bin/windows/Rtools/) for your R version; no extra system libraries needed.
+
+**macOS** (source builds need a compiler):
+
+```bash
+brew install gettext gdal proj geos
+```
+
+Install gfortran 14.2 (https://mac.r-project.org/tools/gfortran-14.2-universal.pkg) and add to `~/.R/Makevars`:
+
+```make
+CPPFLAGS += -I/opt/homebrew/opt/gettext/include
+LDFLAGS  += -L/opt/homebrew/opt/gettext/lib
+```
+
+### Notes
+
+- **INLA** is not on CRAN; `renv::restore()` retrieves it from the INLA stable repository recorded in `renv.lock` (version 25.06.07).
+- **flexsdm** and **sdmTMBextra** are installed from GitHub; their exact commits are captured in `renv.lock`.
+- R version used: 4.5.1.
