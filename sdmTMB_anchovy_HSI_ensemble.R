@@ -1,12 +1,12 @@
 #==========================================================
 # sdmTMB_anchovy_HSI_ensemble.R
-# Engraulis encrasicolus — Anchovy HSI
+# Engraulis encrasicolus | Anchovy HSI
 # Author: Francisco Izquierdo
 # Contributor: Gabriella Lo Cicero
 # Last edit: 06 July 2026
 #==========================================================
 
-# Anchovy (Engraulis encrasicolus) HSI — western Mediterranean.
+# Anchovy (Engraulis encrasicolus) HSI, central Mediterranean.
 # Presence-only data fitted with a Bernoulli spatiotemporal GLM (sdmTMB).
 # No environmental covariates: spatial (omega_s) and spatiotemporal (epsilon_st)
 # random fields capture all structure. 
@@ -19,21 +19,21 @@
 
 # OUTLINE:
 
-#   Data              — load, project (UTM 33N km), subset to 2014-2025
-#   Mesh              — INLA triangulation mesh (RangeGuess = 130 km)
-#   Mask              — inner marine domain for PA sampling and prediction
-#   Bathymetry        — NOAA bathy download; reference shelf mask (450 m)
-#   Pseudo-absences   — Buffer and RWPAS methods, 3 ratios, 10 seeds
-#   Model selection   — 120 sdmTMB fits; stability diagnostics; best config
-#   Ensemble setup    — select seeds_ok; define paths and shared objects
-#   Model fitting     — refit ensemble (anisotropy = TRUE); cache per seed
-#   Anisotropy AIC    — confirm anisotropy improvement across all 7 seeds
-#   DHARMa            — residual diagnostics per sub-model (KS, spatial AC)
-#   Individual CV     — spatial blockCV per sub-model (k=5, 200 km); flag weak models
-#   Ensemble CV       — average fold predictions → ensemble AUC, Boyce
-#   Ensemble preds    — full-domain predictions for all years; HSI, omega, epsilon
-#   Parameter summary — extract and tabulate sdmTMB parameters across seeds
-#   Epsilon export    — epsilon_st raster stacks (UTM + WGS84, .tif + .zip)
+#   Data              - load, project (UTM 33N km), subset to 2014-2025
+#   Mesh              - INLA triangulation mesh (RangeGuess = 130 km)
+#   Mask              - inner marine domain for PA sampling and prediction
+#   Bathymetry        - NOAA bathy download; reference shelf mask (450 m)
+#   Pseudo-absences   - Buffer and RWPAS methods, 3 ratios, 10 seeds
+#   Model selection   - 120 sdmTMB fits; stability diagnostics; best config
+#   Ensemble setup    - select seeds_ok; define paths and shared objects
+#   Model fitting     - refit ensemble (anisotropy = TRUE); cache per seed
+#   Anisotropy AIC    - confirm anisotropy improvement across all 7 seeds
+#   DHARMa            - residual diagnostics per sub-model (KS, spatial AC)
+#   Individual CV     - spatial blockCV per sub-model (k=5, 200 km); flag weak models
+#   Ensemble CV       - average fold predictions, ensemble AUC and Boyce
+#   Ensemble preds    - full-domain predictions for all years; HSI, omega, epsilon
+#   Parameter summary - extract and tabulate sdmTMB parameters across seeds
+#   Epsilon export    - epsilon_st raster stacks (UTM + WGS84, .tif + .zip)
 
 # OUTPUT FOLDERS:
 
@@ -175,7 +175,7 @@ p_by_year <- ggplot() +
            ylim = range(df_full_anchovy$Lat_Media) + c(-0.5, 0.5)) +
   scale_color_manual(values = c("#e0ab5b", "#225ea8"), name = "Survey") +
   labs(title    = "Spatial coverage by year",
-       subtitle = "Engraulis encrasicolus — each panel = one sampling year",
+       subtitle = "Engraulis encrasicolus: each panel = one sampling year",
        x = "Longitude", y = "Latitude") +
   theme_light() +
   theme(strip.text = element_text(face = "bold"), legend.position = "bottom")
@@ -205,7 +205,7 @@ years_sel      <- 2014:2025
 df_sub_anchovy <- subset(df_full_anchovy, Year %in% years_sel)
 df_sub_anchovy$pr_ab <- 1
 
-# Faceted map — one panel per modelling year
+# Faceted map: one panel per modelling year
 p_sub_year <- ggplot() +
   geom_sf(data = coast, fill = "grey80", color = "grey60", linewidth = 0.2) +
   geom_point(data = df_sub_anchovy,
@@ -215,8 +215,8 @@ p_sub_year <- ggplot() +
   coord_sf(xlim = range(df_sub_anchovy$Lon_Media) + c(-0.5, 0.5),
            ylim = range(df_sub_anchovy$Lat_Media) + c(-0.5, 0.5)) +
   scale_color_manual(values = c("#e0ab5b", "#225ea8"), name = "Survey") +
-  labs(title    = "Modelling dataset — spatial coverage by year",
-       subtitle = paste0("Engraulis encrasicolus | ", min(years_sel), "–", max(years_sel),
+  labs(title    = "Modelling dataset: spatial coverage by year",
+       subtitle = paste0("Engraulis encrasicolus | ", min(years_sel), "-", max(years_sel),
                          " | n = ", nrow(df_sub_anchovy), " presences"),
        x = "Longitude", y = "Latitude") +
   theme_light() +
@@ -226,7 +226,7 @@ print(p_sub_year)
 ggsave(file.path(path_exploratory, "subset_coverage_by_year.png"),
        p_sub_year, width = 14, height = 10, dpi = 900)
 
-# General overview map — all years pooled
+# General overview map: all years pooled
 p_overview <- ggplot() +
   geom_sf(data = coast, fill = "grey80", color = "grey60", linewidth = 0.3) +
   geom_point(data = df_sub_anchovy,
@@ -235,8 +235,8 @@ p_overview <- ggplot() +
   coord_sf(xlim = range(df_sub_anchovy$Lon_Media) + c(-0.5, 0.5),
            ylim = range(df_sub_anchovy$Lat_Media) + c(-0.5, 0.5)) +
   scale_color_manual(values = c("#e0ab5b", "#225ea8"), name = "Survey") +
-  labs(title    = "Study area — Engraulis encrasicolus",
-       subtitle = paste0("Western Mediterranean | ", min(years_sel), "–", max(years_sel),
+  labs(title    = "Study area: Engraulis encrasicolus",
+       subtitle = paste0("Central Mediterranean | ", min(years_sel), "-", max(years_sel),
                          " | n = ", nrow(df_sub_anchovy), " presences across ",
                          length(years_sel), " years"),
        x = "Longitude", y = "Latitude") +
@@ -313,12 +313,13 @@ print(p_final)
 ggsave(file.path(path_mesh, "guess_range_analysis.png"),
        p_final, width = 12, height = 5, dpi = 900)
 
-# First peak ~130 km = within-survey range → used as RangeGuess
-RangeGuess <- 130              # prior spatial range (km)
+# First peak (~100-130 km) of the inter-site distances = within-survey range,
+# used as initial range for the mesh and the RWPAS sigmoid midpoint
+RangeGuess <- 130              # initial spatial range (km)
 MaxEdge    <- RangeGuess / 3  #  max triangle edge (~2.5 triangles per range)
 cutoff_val <- MaxEdge / 2       # min distance between mesh nodes
 
-## INLA mesh (reference period 2014–2020) --------------------------------------
+## INLA mesh (reference period 2014-2020) --------------------------------------
 
 # Mesh built on a fixed reference period so convex hull geometry is stable
 # and independent of which years are added later. All models share this mesh
@@ -339,14 +340,14 @@ cat("Mesh nodes:", mesh_inla$n, "\n")
 saveRDS(mesh_inla, file.path(path_mesh, "mesh_inla.rds"))
 
 plot(mesh_inla, axes = TRUE, xlab = "X (km)", ylab = "Y (km)",
-     main = paste0("INLA mesh — ", mesh_inla$n, " nodes | RangeGuess = ", RangeGuess, " km"))
+     main = paste0("INLA mesh: ", mesh_inla$n, " nodes | RangeGuess = ", RangeGuess, " km"))
 points(coords_km[, 1], coords_km[, 2], pch = 21, bg = "red", col = "darkred", cex = 0.3)
 
 coast_utm_km <- ne_countries(scale = "medium", returnclass = "sf") %>% st_transform(crs_km)
 
 png(file.path(path_mesh, "mesh_anchovy.png"), width = 8, height = 8, units = "in", res = 900)
 plot(mesh_inla, axes = TRUE, xlab = "X (km)", ylab = "Y (km)",
-     main = paste0("INLA mesh (", paste(range(mesh_years), collapse = "-"), ") — ",
+     main = paste0("INLA mesh (", paste(range(mesh_years), collapse = "-"), "): ",
                    mesh_inla$n, " nodes | MaxEdge = ", MaxEdge, " km"))
 plot(st_geometry(coast_utm_km), add = TRUE, col = "grey66", border = "white")
 points(coords_mesh[, 1], coords_mesh[, 2], pch = 21, bg = "red", col = "darkred", cex = 0.4)
@@ -384,12 +385,11 @@ ratio   <- sum(pts) / max(n_occ, 1)
 p95     <- as.numeric(quantile(pts_occ, 0.95))
 pct_occ <- n_occ / n_tri
 
-cat("\n── Mesh coverage ────────────────────────────────────────\n")
+cat("\nMesh coverage\n")
 cat("  Triangles total / occupied:", n_tri, "/", n_occ,
     "(", round(pct_occ * 100, 1), "%)\n")
 cat("  Ratio obs/occupied triangle:", round(ratio, 2), "\n")
 cat("  P95 pts per triangle       :", round(p95, 2), "\n")
-cat("─────────────────────────────────────────────────────────\n")
 
 # Histogram + CDF + spatial map
 df_hist <- data.frame(n_pts = pts_occ) %>%
@@ -454,8 +454,8 @@ ggsave(file.path(path_mesh, "mesh_coverage.png"),
 ## Inner mesh marine domain ----------------------------------------------------
 
 # Two domains are extracted from the INLA mesh after removing land:
-#   outer_sf     — exterior convex hull of the survey domain
-#   inner_mar_sf — accessible interior domain (our model prediction area)
+#   outer_sf     - exterior convex hull of the survey domain
+#   inner_mar_sf - accessible interior domain (our model prediction area)
 
 # The inner mesh domain is the correct space for generating pseudo-absences: 
 # points in outer mesh would be "not sampled" = not true absences
@@ -558,12 +558,12 @@ terra::writeRaster(mask_bathy_450_rast, file.path(path_masks, "mask_bathy_450.ti
 
 # Pseudo-absences (2 methods x 3 ratios x 10 seeds) ----------------------------
 
-# Method 1 — Buffer : hard 20 km exclusion zone; PAs drawn uniformly outside.
+# Method 1 (Buffer): hard 20 km exclusion zone; PAs drawn uniformly outside.
 
-# Method 2 — RWPAS  : PAs drawn by weighted sampling from the full domain,
+# Method 2 (RWPAS)  : PAs drawn by weighted sampling from the full domain,
 #                     using a bias layer as sampling probability:
-#                       dist < RangeGuess : p = p_min (0.20) — low probability near presences
-#                       dist > RangeGuess : p increases sigmoidally from 0.20 → 1.0
+#                       dist < RangeGuess : p = p_min (0.20), low probability near presences
+#                       dist > RangeGuess : p increases sigmoidally from 0.20 to 1.0
 #                     This reflects the ecological reasoning that within the
 #                     species' range, a tow may still return an absence 2/10 times
 
@@ -576,18 +576,18 @@ seeds_pa  <- c(101, 202, 303, 404, 505, 606, 707, 808, 909, 1010) # 10
 ## Shared helper objects -------------------------------------------------------
 
 # Buffer method only:
-#   buffer_km / buffer_width_m — hard exclusion zone around presences
+#   buffer_km / buffer_width_m - hard exclusion zone around presences
 
 # RWPAS method only:
-#   range_matern_m     — sigmoid midpoint (= RangeGuess in metres)
-#   suavizado_m        — sigmoid slope (60 km)
-#   p_min              — bias-layer floor probability in [0, RangeGuess] zone
-#   candidatos_sf_full — full candidate grid (all domain cells) for PA sampling
+#   range_matern_m     - sigmoid midpoint (= RangeGuess in metres)
+#   suavizado_m        - sigmoid slope (60 km)
+#   p_min              - bias-layer floor probability in [0, RangeGuess] zone
+#   candidatos_sf_full - full candidate grid (all domain cells) for PA sampling
 
 # Shared by both methods:
-#   df_pres_m          — presences in metres (st_distance works in metres)
-#   m_to_km            — convert PA coords from metres back to km
-#   costa_km, mask_df_km, xlim_km, ylim_km — plotting helpers
+#   df_pres_m          - presences in metres (st_distance works in metres)
+#   m_to_km            - convert PA coords from metres back to km
+#   costa_km, mask_df_km, xlim_km, ylim_km - plotting helpers
 
 # Buffer parameters
 # buffer_km = 20: approximately the minimum inter-trawl distance
@@ -595,8 +595,8 @@ buffer_km      <- 20
 buffer_width_m <- buffer_km * 1000
 
 # RWPAS parameters
-range_matern_m <- RangeGuess * 1000   # m — sigmoid midpoint (= RangeGuess km)
-suavizado_m    <- 60 * 1000           # 60 km — sigmoid slope
+range_matern_m <- RangeGuess * 1000   # m, sigmoid midpoint (= RangeGuess km)
+suavizado_m    <- 60 * 1000           # 60 km, sigmoid slope
 p_min          <- 0.20                # bias-layer floor probability in [0, RangeGuess] zone
 
 # Shared
@@ -618,9 +618,9 @@ candidatos_sf_full <- as.data.frame(mask_inner_final, xy = TRUE, na.rm = TRUE) %
   st_as_sf(coords = c("x", "y"), crs = 32633)
 cat("Candidate grid:", nrow(candidatos_sf_full), "cells\n")
 
-## ─────────────────────────────────────────────────────────────────────────────
+## -----------------------------------------------------------------------------
 ## Method 1: Buffer (20 km exclusion)
-## ─────────────────────────────────────────────────────────────────────────────
+## -----------------------------------------------------------------------------
 
 # For each combination of ratio and seed, pseudo-absences are sampled randomly 
 # from the inner mesh domain, excluding any location within 20 km of a presence 
@@ -660,7 +660,7 @@ for (ratio_pa in ratios_pa) {
     saveRDS(df_out, file.path(path_pa_buffer, fname))
     cat("  Saved:", fname, "| n:", nrow(df_out), "\n")
 
-    # Representative map — one per ratio (first seed only, avoid 15 near-identical plots)
+    # Representative map: one per ratio (first seed only, avoid 15 near-identical plots)
     if (seed_i == seeds_pa[1]) {
       p_rep <- ggplot() +
         geom_raster(data = mask_df_km, aes(x = x, y = y), fill = "aliceblue") +
@@ -682,9 +682,9 @@ for (ratio_pa in ratios_pa) {
   }
 }
 
-## ─────────────────────────────────────────────────────────────────────────────
+## -----------------------------------------------------------------------------
 ## Method 2: RWPAS (weighted sampling by bias layer)
-## ─────────────────────────────────────────────────────────────────────────────
+## -----------------------------------------------------------------------------
 
 # For each combination of ratio and seed, pseudo-absences are sampled from the 
 # inner mesh domain using a sigmoid probability weight based on distance to the 
@@ -693,9 +693,9 @@ for (ratio_pa in ratios_pa) {
 # One representative plot is saved per ratio (first seed only)
 
 # Bias layer drives sampling probability:
-#   dist < RangeGuess : p = p_min (0.20) — low probability near presences
+#   dist < RangeGuess : p = p_min (0.20), low probability near presences
 #   dist = RangeGuess : sigmoid midpoint
-#   dist > RangeGuess : p increases sigmoidally → 1.0 far from presences
+#   dist > RangeGuess : p increases sigmoidally to 1.0 far from presences
 # Applied per year on the full inner domain grid.
 
 for (ratio_pa in ratios_pa) {
@@ -712,12 +712,12 @@ for (ratio_pa in ratios_pa) {
       pres_year <- df_pres_m %>% filter(Year == y)
       pres_sf   <- st_as_sf(pres_year, coords = c("X", "Y"), crs = 32633)
 
-      # Bias layer — used as sampling probability (p_min within RangeGuess, sigmoid beyond)
+      # Bias layer: used as sampling probability (p_min within RangeGuess, sigmoid beyond)
       min_dist    <- st_distance(candidatos_sf_full, pres_sf) %>% apply(1, min) %>% as.numeric()
       sigmoid_far <- p_min + (1 - p_min) * (2 * plogis((min_dist - range_matern_m) / suavizado_m) - 1)
       bias_layer  <- ifelse(min_dist < range_matern_m, p_min, sigmoid_far)
 
-      # Weighted sampling — prob proportional to bias_layer (0.2 near presences, sigmoid beyond RangeGuess)
+      # Weighted sampling: prob proportional to bias_layer (0.2 near presences, sigmoid beyond RangeGuess)
       idx      <- sample(seq_len(nrow(candidatos_sf_full)),
                          size    = nrow(pres_year) * ratio_pa,
                          replace = FALSE,
@@ -764,7 +764,7 @@ for (ratio_pa in ratios_pa) {
 
 # Buffer : p = 0 within 20 km buffer, p = 1 (uniform) beyond
 
-# RWPAS  : continuous sigmoid from p_min (0.20, at dist=0) → 1.0, centred at RangeGuess.
+# RWPAS  : continuous sigmoid from p_min (0.20, at dist=0) to 1.0, centred at RangeGuess.
 #          PAs are drawn by WEIGHTED sampling (prob = bias_layer), so cells
 #          closer to presences are sampled with lower probability
 
@@ -788,7 +788,7 @@ p_pa_curves <- ggplot(df_curves, aes(x = dist_km, y = prob, colour = Method)) +
   scale_colour_manual(values = c("#a1dab4", "#225ea8")) +
   labs(title    = "PA bias-layer probability vs distance from nearest presence",
        subtitle = paste0("RWPAS: flat ", p_min, " [0, ", RangeGuess,
-                         " km], sigmoid 0.5→1 beyond ", RangeGuess,
+                         " km], sigmoid 0.5 to 1 beyond ", RangeGuess,
                          " km (random sampling)"),
        x = "Distance to nearest presence (km)", y = "Bias layer probability",
        colour = NULL) +
@@ -809,17 +809,17 @@ ggsave(file.path(path_pa, "pa_sampling_probability_curves.png"),
 # Results are saved incrementally after every run to tabla_comp.csv
 # If the script is interrupted, it resumes from where it left off (run_id check)
 
-# ═══════════════════════════════════════════════════════════════════════════════
-# USER SELECTORS — edit this block before running the loop
-# ═══════════════════════════════════════════════════════════════════════════════
+# ==============================================================================
+# USER SELECTORS: edit this block before running the loop
+# ==============================================================================
 
-## Option A — trial run (quick range check: 1 method x 1 ratio x 1 seed x 1 model)
+## Option A: trial run (quick range check: 1 method x 1 ratio x 1 seed x 1 model)
 # methods_to_run <- "rwpas"
 # ratios_to_run  <- 1
 # seeds_to_run   <- 101
 # models_to_run  <- "ar1"
 
-## Option B — full run (all methods, ratios, seeds, models)
+## Option B: full run (all methods, ratios, seeds, models)
 methods_to_run <- c("rwpas", "buffer")
 ratios_to_run  <- c(1, 3, 5)
 seeds_to_run   <- c(101, 202, 303, 404, 505, 606, 707, 808, 909, 1010)
@@ -827,11 +827,11 @@ models_to_run  <- c("rw", "ar1")
 
 ## Anisotropy ------------------------------------------------------------------
 
-# Fixed to FALSE for the selection loop — faster and more stable
+# Fixed to FALSE for the selection loop (faster and more stable)
 # Will be set to TRUE when refitting the best model structure in the final selection
 run_anisotropy <- FALSE
 
-# ═══════════════════════════════════════════════════════════════════════════════
+# ==============================================================================
 
 ## Model formula and family ----------------------------------------------------
 
@@ -842,23 +842,13 @@ run_anisotropy <- FALSE
 formula_base <- pr_ab ~ 1
 family_base  <- binomial(link = "logit")
 
-## Priors ----------------------------------------------------------------------
+## Model control ---------------------------------------------------------------
 
-# Penalised-complexity priors on the Matérn covariance for both spatial (omega)
-# and spatiotemporal (epsilon) fields
-
-# range_gt = 50 km: P(range < 50) = 0.05 — anchovy operates at ~100 km scale.
-# sigma_lt = 5: P(sigma > 5) = 0.05 — effectively uninformative on the logit
-# scale; just prevents the optimiser from wandering to absurd values
-
-# No hard constraint on sigma_E so epsilon_st remains free to express its
-# full magnitude (the quantity we want to obtain)
+# No priors on the Matern fields: models are fitted by maximum likelihood with
+# the sdmTMB defaults (sdmTMB switches off anisotropy when PC Matern priors
+# are given, and the ensemble models use anisotropy = TRUE)
 
 mi_control <- sdmTMBcontrol(
-  priors = sdmTMBpriors(
-    matern_s  = pc_matern(range_gt = 50, sigma_lt = 3),
-    matern_st = pc_matern(range_gt = 50, sigma_lt = 3)
-  ),
   parallel     = 10,
   newton_loops = 1
 )
@@ -873,7 +863,7 @@ tabla_comp_file <- file.path(path_model_sel, "tabla_comp.csv")
 if (file.exists(tabla_comp_file)) {
   tabla_comp <- read.csv(tabla_comp_file, stringsAsFactors = FALSE)
   tabla_comp$seed <- as.character(tabla_comp$seed)
-  cat("Resuming — existing rows:", nrow(tabla_comp), "\n")
+  cat("Resuming, existing rows:", nrow(tabla_comp), "\n")
 } else {
   tabla_comp <- data.frame()
 }
@@ -885,8 +875,8 @@ safe_scalar <- function(x) {
 
 ## Model selection loop --------------------------------------------------------
 
-# Iterates over all PA datasets (method × ratio × st structure x seed), 
-# fits one sdmTMB model per dataset × temporal structure, extracts parameters 
+# Iterates over all PA datasets (method x ratio x st structure x seed), 
+# fits one sdmTMB model per dataset x temporal structure, extracts parameters 
 # and appends each run to tabla_comp.csv. Already-completed runs are skipped by
 # run_id, safe to interrupt and resume
 
@@ -1036,10 +1026,10 @@ if (!exists("tabla_comp") || nrow(tabla_comp) == 0) {
 }
 tc <- tabla_comp %>% filter(converged == TRUE)
 
-## ─────────────────────────────────────────────────────────────────────────────
-## Plot 1: Sanity convergence rate by method × ratio × model
+## -----------------------------------------------------------------------------
+## Plot 1: Sanity convergence rate by method x ratio x model
 ## Which PA ratio produce more convergent fits?
-## ─────────────────────────────────────────────────────────────────────────────
+## -----------------------------------------------------------------------------
 
 sanity_pct <- tc %>%
   group_by(method, ratio, model) %>%
@@ -1068,10 +1058,10 @@ p_sanity
 ggsave(file.path(path_stab, "plot1_sanity_rate.png"),
        p_sanity, width = 10, height = 5, dpi = 900)
 
-## ─────────────────────────────────────────────────────────────────────────────
-## Plot 2: Parameter distribution — σ_ε, σ_ω, range (ratio 1:3, sanity OK)
+## -----------------------------------------------------------------------------
+## Plot 2: Parameter distribution of sigma_E, sigma_O and range (ratio 1:3, sanity OK)
 ## Presence-absence method selection
-## ─────────────────────────────────────────────────────────────────────────────
+## -----------------------------------------------------------------------------
 
 tc_13 <- tc %>%
   filter(ratio == "1:3", sanity_ok == 1) %>%
@@ -1102,7 +1092,7 @@ make_strip <- function(data, yvar, ylab, lo, hi) {
                colour = "grey60", linewidth = 0.4) +
     geom_jitter(width = 0.15, size = 2.5, alpha = 0.85) +
     scale_colour_manual(values = c("FALSE" = "#225ea8", "TRUE" = "#e0ab5b"),
-                        labels = c("Normal", "Outlier (±2 SD)"),
+                        labels = c("Normal", "Outlier (\u{00b1}2 SD)"),	# ASCII: plus-minus sign
                         name = NULL) +
     scale_shape_manual(values = c("RW" = 16, "AR1" = 17), name = "Model") +
     labs(x = NULL, y = ylab) +
@@ -1125,11 +1115,11 @@ p_params
 ggsave(file.path(path_stab, "plot2_param_distribution.png"),
        p_params, width = 12, height = 5, dpi = 900)
 
-## ─────────────────────────────────────────────────────────────────────────────
-## Plot 3a: AIC comparison — RW vs AR1, RWPAS, ratio 1:3, per seed
+## -----------------------------------------------------------------------------
+## Plot 3a: AIC comparison, RW vs AR1, RWPAS, ratio 1:3, per seed
 ## AIC is only valid within the same dataset (same seed/method/ratio)
-## Here seeds share the same PA draws → AIC comparisons are valid
-## ─────────────────────────────────────────────────────────────────────────────
+## Here seeds share the same PA draws, so AIC comparisons are valid
+## -----------------------------------------------------------------------------
 
 tc_aic <- tc %>%
   filter(method == "rwpas", ratio == "1:3", model %in% c("rw", "ar1"),
@@ -1144,7 +1134,7 @@ p_aic <- ggplot(tc_aic, aes(x = model, y = AIC, group = seed)) +
   geom_point(aes(colour = model), size = 3.5) +
   scale_colour_manual(values = c("RW" = "#225ea8", "AR1" = "#a1dab4"),
                       name = "Temporal model") +
-  labs(title    = "AIC per seed — RW vs AR1 (RWPAS, ratio 1:3, sanity OK)",
+  labs(title    = "AIC per seed: RW vs AR1 (RWPAS, ratio 1:3, sanity OK)",
        subtitle = "Lines connect the same seed; lower AIC = better fit",
        x = NULL, y = "AIC") +
   theme_light() +
@@ -1154,15 +1144,15 @@ p_aic
 ggsave(file.path(path_stab, "plot3a_aic_rw_vs_ar1.png"),
        p_aic, width = 6, height = 5, dpi = 900)
 
-## ─────────────────────────────────────────────────────────────────────────────
-## Plot 3b: AR1 structure: rho — RWPAS models at ratio 1:3,  boundary failures
-## Shows what proportion of AR1 models hit the ±1 boundary
-## ─────────────────────────────────────────────────────────────────────────────
+## -----------------------------------------------------------------------------
+## Plot 3b: AR1 structure: rho of RWPAS models at ratio 1:3, boundary failures
+## Shows what proportion of AR1 models hit the +/-1 boundary
+## -----------------------------------------------------------------------------
 
 tc_ar1 <- tc %>%
   filter(method == "rwpas", ratio == "1:3", model == "ar1", !is.na(rho)) %>%
   mutate(rho_status = case_when(
-    abs(rho) > 0.9  ~ "boundary (|ρ| > 0.9)",
+    abs(rho) > 0.9  ~ "boundary (|\u{03c1}| > 0.9)",	# ASCII: Greek rho
     TRUE            ~ "acceptable"
   ))
 
@@ -1178,18 +1168,18 @@ p_rho <- ggplot(tc_ar1, aes(x = factor(seed), y = rho, colour = rho_status)) +
              colour = "grey50", linewidth = 0.4) +
   geom_point(size = 4, alpha = 0.9) +
   annotate("text", x = Inf, y =  0.955,
-           label = "≈ RW (ρ → +1)",
+           label = "\u{2248} RW (\u{03c1} \u{2192} +1)",	# ASCII: approx, Greek rho, arrow
            hjust = 1.1, size = 3, colour = "grey35") +
   annotate("text", x = Inf, y = -0.955,
-           label = "oscillating (ρ → −1)",
+           label = "oscillating (\u{03c1} \u{2192} \u{2212}1)",	# ASCII: Greek rho, arrow, minus sign
            hjust = 1.1, size = 3, colour = "grey35") +
   scale_colour_manual(
-    values = c("boundary (|ρ| > 0.9)" = "#e0ab5b", "acceptable" = "#225ea8"),
+    values = c("boundary (|\u{03c1}| > 0.9)" = "#e0ab5b", "acceptable" = "#225ea8"),	# ASCII: Greek rho
     name   = NULL) +
   scale_y_continuous(limits = c(-1, 1), breaks = seq(-1, 1, 0.25)) +
-  labs(title    = expression("AR1 autocorrelation ("*rho*") — RWPAS, ratio 1:3"),
+  labs(title    = expression("AR1 autocorrelation ("*rho*"): RWPAS, ratio 1:3"),
        subtitle = paste0(n_boundary, " / ", n_total,
-                         " seeds in boundary zone (|ρ| > 0.9)"),
+                         " seeds in boundary zone (|\u{03c1}| > 0.9)"),	# ASCII: Greek rho
        x = "Seed", y = expression(rho)) +
   theme_light() +
   theme(legend.position = "bottom")
@@ -1198,7 +1188,7 @@ p_rho
 ggsave(file.path(path_stab, "plot3b_rho_distribution.png"),
        p_rho, width = 7, height = 5, dpi = 900)
 
-## Best configuration — USER SETS THIS ----------------------------------------
+## Best configuration (set by the user) ----------------------------------------
 
 # After inspecting tabla_comp.csv and the stability test plots (output/model_
 # selection/stability/), set the three variables below. seeds_ok is derived
@@ -1211,7 +1201,7 @@ ggsave(file.path(path_stab, "plot3b_rho_distribution.png"),
 #   affects model parameters and predictions. 
 
 # Fitting the same model structure once per seed and averaging predictions 
-# reduces this sensitivity. Note that we average PREDICTIONS, not parameters
+# reduces this sensitivity. We average predictions, not parameters
 
 selected_method <- "rwpas"   # "rwpas" | "buffer"
 selected_ratio  <- 3         # 1 | 3 | 5
@@ -1233,10 +1223,6 @@ if (!exists("family_base"))
   family_base <- binomial(link = "logit")
 if (!exists("mi_control"))
   mi_control <- sdmTMBcontrol(
-    priors = sdmTMBpriors(
-      matern_s  = pc_matern(range_gt = 50, sigma_lt = 3),
-      matern_st = pc_matern(range_gt = 50, sigma_lt = 3)
-    ),
     parallel     = 10,
     newton_loops = 1
   )
@@ -1260,7 +1246,7 @@ cat("Seeds passing sanity (", length(seeds_ok), "):",
     paste(seeds_ok, collapse = ", "), "\n")
 
 if (length(seeds_ok) < 3)
-  warning("Fewer than 3 seeds passed sanity — inspect tabla_comp before proceeding.")
+  warning("Fewer than 3 seeds passed sanity: inspect tabla_comp before proceeding.")
 
 # Ensemble model --------------------------------------------------------------
 
@@ -1330,15 +1316,14 @@ cat("Years:", paste(years_sel, collapse = ", "), "\n")
 # WHY REFIT?
 #   The model selection loop ran with anisotropy = FALSE to speed up the grid
 #   search. Once the best configuration was identified (RWPAS, 1:3, RW),
-#   anisotropy was tested separately (check_anisotropy.R) and confirmed:
-#   delta AIC = -18 strongly favours anisotropy = TRUE. All ensemble models
-#   are therefore refit with anisotropy = TRUE.
+#   all ensemble models were refit with anisotropy = TRUE. AIC was lower
+#   with anisotropy for all seeds (see Anisotropy AIC check below and
+#   aic_comparison.csv).
 
 # CACHING:
 #   Each fitted model is saved to output/ensemble/models/seed_XXX/model.rds.
 #   On subsequent runs (or if the script is interrupted), models are loaded
-#   from disk instead of refitted
-#   seed 707 may already exist from check_anisotropy.R or check_blockcv.R.
+#   from the output folder instead of refitted.
 
 # SANITY CHECK:
 #   sdmTMB::sanity() checks for: gradient > 0.01 (convergence), NaN parameters,
@@ -1400,13 +1385,13 @@ for (seed in seeds_ok) {
   models_list[[seed_label]] <- mod
 }
 
-# PURPOSE: confirm that anisotropy = TRUE improves fit consistently across ALL
-# 7 seeds, not just seed 707 (which was tested in check_anisotropy.R).
+# PURPOSE: confirm that anisotropy = TRUE improves fit consistently across all
+# 7 seeds.
 
 # INTERPRETATION:
 #   delta_AIC = AIC(aniso=TRUE) - AIC(aniso=FALSE)
-#   delta_AIC < -5 for all seeds → anisotropy consistently improves fit
-#   delta_AIC > 0 for any seed  → that model did not benefit; investigate
+#   delta_AIC < -2 for all seeds: anisotropy consistently improves fit
+#   delta_AIC > 0 for any seed: that model did not benefit; investigate
 
 # AIC penalises model complexity (anisotropy adds 2 parameters: range_max and
 # an angle)
@@ -1444,11 +1429,11 @@ cat("Saved: aic_comparison.csv\n")
 
 # Runs on each sub-model independently. Two diagnostics:
 #   KS uniformity (testUniformity): scaled residuals should be Uniform[0,1].
-#     p > 0.05 → no evidence of misfit
+#     p > 0.05: no evidence of misfit
 
 #   Spatial autocorrelation (testSpatialAutocorrelation): Moran's I on residuals
 #     from the middle survey year (one year only to avoid duplicate coordinates)
-#     p > 0.05 → spatial field has captured the residual structure
+#     p > 0.05: spatial field has captured the residual structure
 
 ## DHARMa diagnostics ----------------------------------------------------------
 cat("\n", strrep("=", 60), "\n")
@@ -1486,7 +1471,7 @@ for (seed in seeds_ok) {
   )
 
   png(file.path(dh_dir, "dharma_qq_resid.png"), width = 1000, height = 500)
-  plot(dh_obj, main = paste0("DHARMa — seed ", seed))
+  plot(dh_obj, main = paste0("DHARMa: seed ", seed))
   dev.off()
 
   png(file.path(dh_dir, "dharma_tests.png"), width = 1100, height = 700, res = 120)
@@ -1529,7 +1514,7 @@ cat("\n", strrep("=", 60), "\n")
 cat("Individual CV\n")
 cat(strrep("=", 60), "\n")
 cat("Spatial block CV (k = 5, 200 km) per sub-model independently.\n",
-    "Ensemble CV reuses these fold predictions — no additional fits needed.\n\n")
+    "Ensemble CV reuses these fold predictions, no additional fits needed.\n\n")
 
 # Skip both Individual CV and Ensemble CV if output files already exist
 # They share in-memory fold predictions so must run or be skipped together
@@ -1538,13 +1523,13 @@ path_icv_out <- file.path(path_cv, "individual_cv_metrics.csv")
 path_ecv_out <- file.path(path_cv, "ensemble_cv_metrics.csv")
 
 if (file.exists(path_icv_out) && file.exists(path_ecv_out)) {
-  cat("CV already computed — skipping Individual CV and Ensemble CV.\n",
+  cat("CV already computed, skipping Individual CV and Ensemble CV.\n",
       "Delete", path_icv_out, "or", path_ecv_out, "to rerun.\n")
 } else {
 
 dir.create(path_cv, showWarnings = FALSE, recursive = TRUE)
 
-# ── Block design ──────────────────────────────────────────────────────────────
+# Block design -----------------------------------------------------------------
 
 pres_unique <- df_ref |> dplyr::filter(pr_ab == 1) |> dplyr::distinct(X, Y)
 n_pres      <- nrow(pres_unique)
@@ -1580,7 +1565,7 @@ assign_folds_nn <- function(xy_df, fold_df) {
   fold_df$fold[sf::st_nearest_feature(pts, pres)]
 }
 
-# Block map — hexagonal block polygons + presences + pseudo-absences
+# Block map: hexagonal block polygons + presences + pseudo-absences
 # Transform blockCV hexagons and points to WGS84 for geographic display
 blocks_wgs84 <- cv_obj$blocks |> sf::st_transform(4326)
 
@@ -1620,7 +1605,7 @@ p_blocks <- ggplot() +
   scale_fill_manual(values = fold_pal, name = "Fold") +
   scale_shape_manual(values = c("Presence" = 16, "Pseudo-absence" = 1), name = NULL) +
   coord_sf(xlim = c(7.5, 17.5), ylim = c(33.5, 46.5)) +
-  labs(title    = "CV spatial blocks — k = 5, size = 200 km",
+  labs(title    = "CV spatial blocks: k = 5, size = 200 km",
        subtitle = "Same blocks applied to all 7 ensemble models") +
   guides(
     fill  = guide_legend(order = 1, override.aes = list(alpha = 0.6, size = 5)),
@@ -1633,7 +1618,7 @@ ggsave(file.path(path_cv, "cv_blocks.png"), p_blocks,
        width = 8, height = 11, dpi = 300)
 cat("Saved: cv_blocks.png\n")
 
-# ── Test background per fold ──────────────────────────────────────────────────
+# Test background per fold -----------------------------------------------------
 
 # Pool all unique PA locations from all 7 seeds, assign to folds, split by fold
 # Each fold's test background = union of PA from the 7 seeds in that block,
@@ -1649,7 +1634,7 @@ all_pa_unique <- dplyr::bind_rows(lapply(seeds_ok, function(seed) {
 all_pa_unique <- all_pa_unique |>
   dplyr::mutate(fold = assign_folds_nn(all_pa_unique, fold_df))
 
-# Use ALL unique PA per fold, no subsampling
+# Use all unique PA per fold, no subsampling
 # AUC is rank-based (ratio-invariant); Boyce benefits from more background
 # points (smoother P/E curve). The 1:3 ratio is a training design choice,
 # not a constraint for evaluation metrics
@@ -1658,7 +1643,7 @@ pa_test_by_fold <- lapply(k_vals, function(k) {
 })
 names(pa_test_by_fold) <- as.character(k_vals)
 
-cat("Background locations per fold (union of all 7 seeds, all unique — no subsampling):\n")
+cat("Background locations per fold (union of all 7 seeds, all unique, no subsampling):\n")
 cat("  Presences per fold: "); print(table(fold_df$fold))
 cat("  Background per fold:\n")
 print(sapply(pa_test_by_fold, nrow))
@@ -1676,15 +1661,15 @@ fold_summary <- rbind(
 )
 write.csv(fold_summary, file.path(path_cv, "cv_fold_summary.csv"), row.names = FALSE)
 
-# ── Combined loop: held-out presences + held-out background ───────────────────
+# Combined loop: held-out presences + held-out background ----------------------
 
-  # For each seed × fold:
-#   1. Train on all data NOT in fold k (presences + PA)
-#   2. Predict test presences × all years → average over years
-#   3. Predict test background × all years → average over years
-# Both predictions from the same fold model → consistent scale
+# For each seed x fold:
+#   1. Train on all data not in fold k (presences + PA)
+#   2. Predict test presences for all years, then average over years
+#   3. Predict test background for all years, then average over years
+# Both predictions from the same fold model, so the scale is consistent
 
-cat("\nFitting", length(seeds_ok), "models ×", length(k_vals), "folds =",
+cat("\nFitting", length(seeds_ok), "models x", length(k_vals), "folds =",
     length(seeds_ok) * length(k_vals), "total fits...\n")
 
 pres_pred_by_fold <- lapply(k_vals, function(k) {
@@ -1737,7 +1722,7 @@ for (si in seq_along(seeds_ok)) {
     pres_pred_by_fold[[ki]][, si] <- dplyr::left_join(
       test_pres_xy, hsi_pres, by = c("X", "Y"))$HSI
 
-    # Predict test background (same fold model → same scale)
+    # Predict test background (same fold model, same scale)
     if (nrow(test_bg_xy) > 0) {
       new_bg  <- sdmTMB::replicate_df(test_bg_xy, "Year", time_values = years_sel)
       hsi_bg  <- new_bg |>
@@ -1752,10 +1737,10 @@ for (si in seq_along(seeds_ok)) {
   }
 }
 
-# ── Individual model metrics ──────────────────────────────────────────────────
+# Individual model metrics -----------------------------------------------------
 
-# For each seed: pool held-out predictions across all folds → AUC, Boyce
-# No new fitting needed — reuses pres_pred_by_fold / bg_pred_by_fold from above
+# For each seed: pool held-out predictions across all folds, then AUC and Boyce
+# No new fitting needed: reuses pres_pred_by_fold / bg_pred_by_fold from above
 
 cat("\n--- Computing individual CV metrics per sub-model ---\n")
 
@@ -1769,7 +1754,7 @@ indiv_cv <- lapply(seq_along(seeds_ok), function(si) {
   bg_v   <- !is.na(bg_s)
 
   if (sum(pres_v) < 5 || sum(bg_v) < 5) {
-    cat("  seed", seed, ": insufficient valid predictions — SKIP\n")
+    cat("  seed", seed, ": insufficient valid predictions, skipped\n")
     return(data.frame(seed = seed, status = "SKIP",
                       AUC = NA, Boyce = NA, flag = "SKIP"))
   }
@@ -1825,7 +1810,7 @@ p_indiv <- ggplot(indiv_cv_long, aes(x = seed, y = value, fill = flag)) +
                     name = "Status") +
   facet_wrap(~ metric, scales = "free_y") +
   labs(title    = "Individual sub-model CV performance (blockCV k = 5, 200 km)",
-       subtitle = "Dashed line = minimum threshold (AUC ≥ 0.7, Boyce ≥ 0.5)",
+       subtitle = "Dashed line = minimum threshold (AUC \u{2265} 0.7, Boyce \u{2265} 0.5)",	# ASCII: greater-than-or-equal sign
        x = "Seed (sub-model)", y = "Value") +
   theme_light() +
   theme(strip.text = element_text(face = "bold"))
@@ -1839,7 +1824,7 @@ cat("Saved: individual_cv_metrics.csv, individual_cv_barplot.png\n")
   cat("\n", strrep("=", 60), "\n")
 cat("Ensemble CV\n")
 cat(strrep("=", 60), "\n")
-cat("Reuses fold predictions from Individual CV — no new fits.\n",
+cat("Reuses fold predictions from Individual CV, no new fits.\n",
     "Sub-model predictions are averaged per location before computing AUC and Boyce.\n\n")
 
 # Average over seeds, collect across folds
@@ -1854,7 +1839,7 @@ n_bg_valid   <- sum(bg_valid)
 cat("\nHeld-out presence HSI : n =", n_pres_valid, "| NAs =", sum(!pres_valid), "\n")
 cat("Held-out background HSI: n =", n_bg_valid,   "| NAs =", sum(!bg_valid),   "\n")
 
-# ── AUC + Boyce ───────────────────────────────────────────────────────────────
+# AUC + Boyce ------------------------------------------------------------------
 
 obs_vec  <- c(rep(1L, n_pres_valid), rep(0L, n_bg_valid))
 pred_vec <- c(pres_ens_prob[pres_valid], bg_ens_prob[bg_valid])
@@ -1901,7 +1886,7 @@ p_roc  <- ggplot(roc_df, aes(x = fpr, y = tpr)) +
   annotate("text", x = 0.7, y = 0.12,
            label = paste0("AUC = ", auc_val), size = 5, colour = "steelblue",
            fontface = "bold") +
-  labs(title    = "Ensemble ROC — blockCV (k = 5, 200 km)",
+  labs(title    = "Ensemble ROC: blockCV (k = 5, 200 km)",
        subtitle = paste0(length(seeds_ok), " models | RWPAS background pooled (all unique)"),
        x = "1 - Specificity", y = "Sensitivity") +
   theme_light()
@@ -1931,19 +1916,19 @@ cat("Saved: cv_blocks.png, cv_roc.png, cv_boyce.png, ensemble_cv_metrics.csv\n")
 # epsilon_st (spatiotemporal field), and other components.
 #
 # WHAT EACH FIELD MEANS:
-#   est        → total linear predictor: intercept + omega_s + epsilon_st
-#   plogis(est) → predicted HSI on [0,1] scale
-#   omega_s    → time-invariant spatial random field: persistent habitat features
+#   est        - total linear predictor: intercept + omega_s + epsilon_st
+#   plogis(est) - predicted HSI on [0,1] scale
+#   omega_s    - time-invariant spatial random field: persistent habitat features
 #                (e.g. bathymetry, coastal structure) not captured by predictors
-#   epsilon_st → spatiotemporal random field: year-to-year deviations from
+#   epsilon_st - spatiotemporal random field: year-to-year deviations from
 #                the mean spatial pattern (e.g. interannual environmental variability)
 
-# ENSEMBLE STATISTICS (per grid cell × year):
-#   HSI        → mean plogis(est) across 7 models: ensemble HSI map
-#   HSI_sd     → SD of plogis(est) across 7 models: inter-model uncertainty
+# ENSEMBLE STATISTICS (per grid cell x year):
+#   HSI        - mean plogis(est) across 7 models: ensemble HSI map
+#   HSI_sd     - SD of plogis(est) across 7 models: inter-model uncertainty
 #                (high SD = models disagree on suitability at that cell)
-#   omega_s    → mean omega_s: ensemble spatial random field
-#   epsilon_st → mean epsilon_st: ensemble spatiotemporal field
+#   omega_s    - mean omega_s: ensemble spatial random field
+#   epsilon_st - mean epsilon_st: ensemble spatiotemporal field
 
 # These fields are used downstream for climate velocity analysis:
 #   omega_s + epsilon_st decompose the HSI into its stable vs dynamic components.
@@ -1956,7 +1941,7 @@ cat(strrep("=", 60), "\n")
 pred_grid_years <- sdmTMB::replicate_df(pred_grid_base, "Year",
                                          time_values = years_sel)
 
-cat("Predicting on full grid (", nrow(pred_grid_base), "cells ×",
+cat("Predicting on full grid (", nrow(pred_grid_base), "cells x",
     length(years_sel), "years)...\n")
 
 preds_all <- lapply(seeds_ok, function(seed) {
@@ -1966,7 +1951,7 @@ preds_all <- lapply(seeds_ok, function(seed) {
   p
 }) |> bind_rows()
 
-# Ensemble statistics per cell × year
+# Ensemble statistics per cell x year
 preds_ens_yr <- preds_all |>
   group_by(X, Y, Year) |>
   summarise(
@@ -2011,7 +1996,7 @@ p_hsi_mean <- ggplot() +
   scale_fill_steps2(name = "HSI", low = "#deebf7", mid = "white", high = "#e0ab5b",
                     midpoint = 0.5, n.breaks = 7, limits = c(0, 1), na.value = NA) +
   labs(title    = "Ensemble mean HSI",
-       subtitle = paste0(min(years_sel), "–", max(years_sel),
+       subtitle = paste0(min(years_sel), "-", max(years_sel),
                          " | ", length(seeds_ok), " models"))
 print(p_hsi_mean)
 ggsave(file.path(path_preds, "hsi_mean.png"), p_hsi_mean,
@@ -2047,7 +2032,7 @@ print(p_uncert)
 ggsave(file.path(path_preds, "hsi_uncertainty.png"), p_uncert,
        width = 6, height = 8, dpi = 300)
 
-# Omega: time-invariant spatial random field — persistent habitat structure
+# Omega: time-invariant spatial random field (persistent habitat structure)
 # Orange = persistently above average (persistent hotspot)
 # Blue   = persistently below average (persistent cold spot)
 p_omega <- ggplot() +
@@ -2082,21 +2067,21 @@ cat("All prediction maps saved to", path_preds, "\n")
 
 
 # PURPOSE: assess consistency of parameter estimates across the 7 models.
-#   If parameters are stable (low SD across seeds) → the ensemble is robust
-#   to pseudo-absence choice. High SD in any parameter → that parameter is
-#   sensitive to the specific PA locations → interpret with caution
+#   If parameters are stable (low SD across seeds), the ensemble does not
+#   depend much on the pseudo-absence draw. High SD in a parameter means it is
+#   sensitive to the PA locations, so interpret it with caution
 
 # PARAMETERS:
-#   intercept → overall mean log-odds of presence (before spatial fields)
-#   range_max → maximum spatial range (km), direction of strongest autocorrelation
-#   range_min → minimum spatial range (km), perpendicular direction
-#   sigma_O   → SD of the spatial field (omega_s): magnitude of persistent habitat structure
-#   sigma_E   → SD of the spatiotemporal field (epsilon_st): magnitude of interannual variation
-#   phi       → overdispersion (NA for binomial — only applies to continuous families)
+#   intercept - overall mean log-odds of presence (before spatial fields)
+#   range_max - maximum spatial range (km), direction of strongest autocorrelation
+#   range_min - minimum spatial range (km), perpendicular direction
+#   sigma_O   - SD of the spatial field (omega_s): magnitude of persistent habitat structure
+#   sigma_E   - SD of the spatiotemporal field (epsilon_st): magnitude of interannual variation
+#   phi       - overdispersion (NA for binomial, only applies to continuous families)
 
-# NOTE: parameters are not averaged across models. Each model was fitted to a
+# Parameters are not averaged across models. Each model was fitted to a
 # different dataset (different PA) so their likelihoods are not comparable.
-# The mean ± SD row summarises variability, not a meaningful "ensemble parameter"
+# The mean +/- SD row summarises variability, not a meaningful "ensemble parameter"
 
 ## Parameter summary -----------------------------------------------------------
 cat("\n", strrep("=", 60), "\n")
@@ -2128,19 +2113,19 @@ param_rows <- lapply(seeds_ok, function(seed) {
 
 param_tab <- do.call(rbind, param_rows)
 
-# Geometric mean range: sqrt(range_max × range_min) — summarises the effective
+# Geometric mean range: sqrt(range_max * range_min), summarises the effective
 # isotropic range when anisotropy is present. More informative than either axis alone
 param_tab <- param_tab |>
   mutate(range_mean = round(sqrt(range_max * range_min), 4))
 
-# Summary row: mean ± SD across the 7 seeds
+# Summary row: mean +/- SD across the 7 seeds
 num_cols <- setdiff(names(param_tab), "seed")
 summ_row <- as.data.frame(t(sapply(num_cols, function(col) {
   vals <- param_tab[[col]]
   paste0(round(mean(vals, na.rm = TRUE), 4),
-         " ± ", round(sd(vals, na.rm = TRUE), 4))
+         " \u{00b1} ", round(sd(vals, na.rm = TRUE), 4))	# ASCII: plus-minus sign
 })))
-summ_row <- cbind(data.frame(seed = "mean ± SD"), summ_row)
+summ_row <- cbind(data.frame(seed = "mean \u{00b1} SD"), summ_row)	# ASCII: plus-minus sign
 names(summ_row) <- names(param_tab)
 
 param_out <- rbind(
@@ -2184,15 +2169,15 @@ ggsave(file.path(path_params, "parameter_plot.png"), p_params,
 #   the primary input for the climate velocity model
 
 # epsilon_st captures interannual deviations from the mean spatial pattern:
-#   positive → above-average suitability that year
-#   negative → below-average suitability
+#   positive: above-average suitability that year
+#   negative: below-average suitability
 # The temporal structure of epsilon_st drives the velocity estimates
 
 # OUTPUTS (output/ensemble/epsilon_export/):
-#   epsilon_utm.tif    — multi-band GeoTIFF, UTM 33N km, one band per year
-#   epsilon_utm.zip    — compressed archive
-#   epsilon_wgs84.tif  — multi-band GeoTIFF, WGS84, one band per year
-#   epsilon_wgs84.zip  — compressed archive
+#   epsilon_utm.tif    - multi-band GeoTIFF, UTM 33N km, one band per year
+#   epsilon_utm.zip    - compressed archive
+#   epsilon_wgs84.tif  - multi-band GeoTIFF, WGS84, one band per year
+#   epsilon_wgs84.zip  - compressed archive
 
 ## Epsilon export --------------------------------------------------------------
 
@@ -2231,4 +2216,4 @@ zip(file.path(path_eps, "epsilon_wgs84.zip"), files = tif_wgs84, flags = "-j")
 cat("Saved: epsilon_wgs84.tif + .zip\n")
 
 cat("Epsilon export complete:", length(years_sorted), "layers | years:",
-    paste(range(years_sorted), collapse = "–"), "\n")
+    paste(range(years_sorted), collapse = "-"), "\n")
