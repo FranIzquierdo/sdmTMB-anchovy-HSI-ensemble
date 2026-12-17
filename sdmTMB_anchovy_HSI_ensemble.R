@@ -1,21 +1,24 @@
 #==========================================================
 # sdmTMB_anchovy_HSI_ensemble.R
 # Engraulis encrasicolus | Anchovy HSI
-# Author: Francisco Izquierdo
-# Contributor: Gabriella Lo Cicero
-# Last edit: 06 July 2026
+# Francisco Izquierdo, Gabriella Lo Cicero
+# 06 July 2026
 #==========================================================
 
 # Anchovy (Engraulis encrasicolus) HSI, central Mediterranean.
-# Presence-only data fitted with a Bernoulli spatiotemporal GLM (sdmTMB).
+# Presence-only data + pseudo-absences fitted with a Bernoulli spatiotemporal GLM (sdmTMB)
+
 # No environmental covariates: spatial (omega_s) and spatiotemporal (epsilon_st)
-# random fields capture all structure. 
+# random fields capture all structure
+
 # Epsilon_st is the quantity of interest, exported as a raster stack for a later
-#  climate velocity analysis.
+#  climate velocity analysis
+
 # A sensitivity analysis across PA methods, ratios, and temporal structures
-# is performed over 10 seeds (120 runs) to identify the best configuration.
+# is performed over 10 seeds (120 runs) to identify the best configuration
+
 # Finally, best selected (PA + ratio + model structure) convergent seeds models
-# are combined into an ensemble to reduce sensitivity to pseudo-absence placement.
+# are combined into an ensemble to reduce sensitivity to pseudo-absence placement
 
 # OUTLINE:
 
@@ -558,7 +561,7 @@ terra::writeRaster(mask_bathy_450_rast, file.path(path_masks, "mask_bathy_450.ti
 
 # Pseudo-absences (2 methods x 3 ratios x 10 seeds) ----------------------------
 
-# Method 1 (Buffer): hard 20 km exclusion zone; PAs drawn uniformly outside.
+# Method 1 (Buffer): hard 20 km exclusion zone; PAs drawn uniformly outside
 
 # Method 2 (RWPAS)  : PAs drawn by weighted sampling from the full domain,
 #                     using a bias layer as sampling probability:
@@ -613,7 +616,7 @@ ylim_km    <- range(df_sub_anchovy$Y) + c(-30, 30)
 # to an SF point, these are all the locations where a pseudo-absence could
 # potentially be placed. Computed once here because the domain does not change
 # across years, ratios, or seeds; recomputing it inside the loop would repeat
-# the same expensive raster-to-SF conversion ~30 times for no reason.
+# the same expensive raster-to-SF conversion ~30 times for no reason
 candidatos_sf_full <- as.data.frame(mask_inner_final, xy = TRUE, na.rm = TRUE) %>%
   st_as_sf(coords = c("x", "y"), crs = 32633)
 cat("Candidate grid:", nrow(candidatos_sf_full), "cells\n")
@@ -804,7 +807,7 @@ ggsave(file.path(path_pa, "pa_sampling_probability_curves.png"),
 
 ## Overview --------------------------------------------------------------------
 
-# Maximum: 2 PA methods x 3 ratios x 10 seeds x 2 models = 120 runs.
+# Maximum: 2 PA methods x 3 ratios x 10 seeds x 2 models = 120 runs
 
 # Results are saved incrementally after every run to tabla_comp.csv
 # If the script is interrupted, it resumes from where it left off (run_id check)
@@ -964,8 +967,8 @@ for (metodo in names(dataset_paths)) {
 
         ## Extract pars. and run sanity  ---------------------------------------
         
-        # tidy("ran_pars") returns: range, sigma_O, sigma_E, rho (if AR1).
-        # sanity() checks: hessian invertibility, SE magnitudes, sigma bounds.
+        # tidy("ran_pars") returns: range, sigma_O, sigma_E, rho (if AR1)
+        # sanity() checks: hessian invertibility, SE magnitudes, sigma bounds
 
         pars_df <- tryCatch(sdmTMB::tidy(mod_i, "ran_pars"), error = function(e) NULL)
         s_i     <- tryCatch(sanity(mod_i, silent = TRUE),
@@ -1019,7 +1022,7 @@ print(tabla_comp)
 
 ## Load tabla_comp -------------------------------------------------------------
 
-# Load results table from disk if not already in memory (e.g. after a fresh session).
+# Load results table from disk if not already in memory 
 if (!exists("tabla_comp") || nrow(tabla_comp) == 0) {
   tabla_comp <- read.csv(file.path(path_model_sel, "tabla_comp.csv"),
                          stringsAsFactors = FALSE)
@@ -1193,12 +1196,12 @@ ggsave(file.path(path_stab, "plot3b_rho_distribution.png"),
 # After inspecting tabla_comp.csv and the stability test plots (output/model_
 # selection/stability/), set the three variables below. seeds_ok is derived
 # automatically: all seeds that converged AND passed sanity() for this
-# configuration are included in the ensemble.
+# configuration are included in the ensemble
 
 # WHY AN ENSEMBLE?
 #   Pseudo-absences are not real absences: they are randomly sampled points
 #   that define the "available habitat" for the model. The specific PA set
-#   affects model parameters and predictions. 
+#   affects model parameters and predictions
 
 # Fitting the same model structure once per seed and averaging predictions 
 # reduces this sensitivity. We average predictions, not parameters
@@ -1318,17 +1321,17 @@ cat("Years:", paste(years_sel, collapse = ", "), "\n")
 #   search. Once the best configuration was identified (RWPAS, 1:3, RW),
 #   all ensemble models were refit with anisotropy = TRUE. AIC was lower
 #   with anisotropy for all seeds (see Anisotropy AIC check below and
-#   aic_comparison.csv).
+#   aic_comparison.csv)
 
 # CACHING:
 #   Each fitted model is saved to output/ensemble/models/seed_XXX/model.rds.
 #   On subsequent runs (or if the script is interrupted), models are loaded
-#   from the output folder instead of refitted.
+#   from the output folder instead of refitted
 
 # SANITY CHECK:
 #   sdmTMB::sanity() checks for: gradient > 0.01 (convergence), NaN parameters,
 #   Hessian positive definiteness, and large SE. A model that fails sanity
-#   should be inspected before including it in the ensemble.
+#   should be inspected before including it in the ensemble
 
 ## Model fitting ---------------------------------------------------------------
 
@@ -1386,7 +1389,7 @@ for (seed in seeds_ok) {
 }
 
 # PURPOSE: confirm that anisotropy = TRUE improves fit consistently across all
-# 7 seeds.
+# 7 seeds
 
 # INTERPRETATION:
 #   delta_AIC = AIC(aniso=TRUE) - AIC(aniso=FALSE)
@@ -1913,7 +1916,7 @@ cat("Saved: cv_blocks.png, cv_roc.png, cv_boyce.png, ensemble_cv_metrics.csv\n")
 
 # Each of the 7 sub-models predicts on the full prediction grid for all years.
 # predict() returns: est (linear predictor), omega_s (spatial field),
-# epsilon_st (spatiotemporal field), and other components.
+# epsilon_st (spatiotemporal field), and other components
 #
 # WHAT EACH FIELD MEANS:
 #   est        - total linear predictor: intercept + omega_s + epsilon_st
@@ -1931,7 +1934,7 @@ cat("Saved: cv_blocks.png, cv_roc.png, cv_boyce.png, ensemble_cv_metrics.csv\n")
 #   epsilon_st - mean epsilon_st: ensemble spatiotemporal field
 
 # These fields are used downstream for climate velocity analysis:
-#   omega_s + epsilon_st decompose the HSI into its stable vs dynamic components.
+#   omega_s + epsilon_st decompose the HSI into its stable vs dynamic components
 
 ## Ensemble predictions --------------------------------------------------------
 cat("\n", strrep("=", 60), "\n")
